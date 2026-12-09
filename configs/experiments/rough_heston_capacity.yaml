@@ -1,0 +1,33 @@
+# Rough Heston capacity table (poster): the latent SDE and the latent SVE with the
+# posterior control u(t, Z, e) at n = 2, 4, 16, rerun with the current code so the
+# whole poster table comes from one pipeline. Same setting as an earlier rough
+# Heston sweep (process, noise level, seeds, everything else from base.yaml).
+# The row with the control u(t, V, e) on the full factor state comes from
+# markovian_control_capacity (n = 2, 4, 16).
+#
+# Run (from the repository root):
+#   venv/bin/python -m lnsve.experiments rough_heston_capacity --dry-run      # lists the 60 runs
+#   venv/bin/python -m lnsve.experiments rough_heston_capacity --workers 8    # trains, then writes reports/rough_heston_capacity.csv
+
+processes:
+  rough_heston_hurst_0.1:
+    process:
+      name: rough_heston
+      hurst_index: 0.1
+      mean_reversion_speed: 1.0
+      long_run_variance: 0.04
+      volatility_of_volatility: 0.3
+      dimension: 1
+      initial_value: 0.04
+    data.noise_standard_deviation: 0.021
+
+overrides: {}                      # everything else as in base.yaml
+
+grid:
+  process:
+    - rough_heston_hurst_0.1
+  model.type:
+    - latent_neural_sve
+    - latent_neural_sde
+  model.number_of_factors: [2, 4, 16]
+  training.seed: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]

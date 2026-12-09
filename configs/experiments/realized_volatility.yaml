@@ -1,0 +1,25 @@
+# Real data: S&P 500, daily realized volatility (5-minute returns, Oxford-Man Realized
+# Library via the R package dccmidas), 2000-2020. Log realized volatility, standardized
+# with the training period; windows of 201 trading days every 20 days.
+# Training 2000-2013, test and reference 2014-2020. One time unit = 200 trading days.
+
+processes:
+  sp500_realized_volatility:
+    process:
+      name: realized_volatility
+      file: data/sp500_realized_volatility.csv
+      training_end: "2013-12-31"
+      window_stride: 20
+      dimension: 1
+    data.noise_standard_deviation: 0.3   # starting value; learned (model.learn_noise)
+
+overrides:
+  model.learn_noise: true
+  evaluation.burn_in_multiplier: 2
+
+grid:
+  process: [sp500_realized_volatility]
+  model.type: [latent_neural_sve, latent_neural_sde]
+  model.number_of_factors: [2, 4, 16]
+  training.seed: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+

@@ -1,0 +1,53 @@
+model:
+  type: latent_neural_sve        # latent_neural_sve | latent_neural_sde | latent_neural_direct_sve
+  number_of_factors: 4           # SVE: factors; SDE: matched state dimension n * d
+  minimum_rate: auto             # auto: 1 / (horizon_multiplier * horizon)
+  maximum_rate: auto             # auto: 1 / step size h
+  hidden_dimension: 16
+  encoder_hidden_dimension: 16
+  context_dimension: 16
+  kernel_hidden_dimension: 16    # direct SVE only
+  control_bound: null
+  diffusion_bound: null
+  learn_noise: false
+  noise_standard_deviation: null # the likelihood's s; null: the data's noise level
+  shared_noise: false            # SDE only: one d-dim Brownian motion for all n d coordinates
+  linear_decay: false            # SDE only: drift -Gamma X + mu(t, X), rates as for the SVE
+  markovian_control: false       # SVE only: control u(t, V, e) on the factor state instead of u(t, Z, e)
+  initial_value: 0.0
+process:
+  name: fractional_ornstein_uhlenbeck
+  hurst_index: 0.1
+  mean_reversion_speed: 1.0
+  volatility: 1.0
+  dimension: 1
+  initial_value: 1.0
+data:
+  horizon: 1.0
+  number_of_observations: 201
+  noise_standard_deviation: 0.35 # data noise, and the likelihood's s unless learned
+  number_of_training_paths: 2048
+  number_of_test_paths: 512
+  training_seed: 1234
+  test_seed: 9876
+  reference_substeps: 4
+solver:
+  substeps: 1
+training:
+  number_of_steps: 5000
+  batch_size: 128
+  learning_rate: 0.001
+  learning_rate_decay: 0.9999
+  kullback_leibler_annealing_fraction: 0.5
+  gradient_clipping: 5.0
+  log_interval: 100
+  checkpoint_fractions: [0.1, 0.25, 0.5, 0.75]
+  seed: 0
+  evaluation_interval: 100
+  number_of_evaluation_paths: 64   # learning curves: test paths and prior samples per evaluation
+evaluation:
+  number_of_reference_paths: 8192
+  reference_seed: 314159
+  horizon_multiplier: 2
+  cache_directory: cache       # relative to the repository root, like runs/ and reports/
+  burn_in_multiplier: 0   # prior samples: discard this many windows of length T before comparing

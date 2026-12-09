@@ -1,0 +1,5 @@
+[project]
+name = "lnsve"
+version = "0.2.0"
+description = "Latent neural stochastic Volterra equations"
+requires-python = ">=3.11"
