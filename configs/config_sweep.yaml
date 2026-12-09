@@ -1,0 +1,54 @@
+# Single config driving the sde-vs-sve capacity sweep across every ground-truth
+# process. Run with `python main.py` (see its --help for grid overrides).
+#
+# "Capacity" is the swept axis that lets SVE and SDE be compared at matched
+# Markovian state dimension:
+#   - sve: n_components = capacity, latent_dimension = dimension (per-component,
+#     unchanged) -> total state dimension = capacity * dimension
+#   - sde: latent_dimension = capacity * dimension directly
+# so both models reach the same total state size at a given grid point.
+
+model:
+  encoder: linear  # as in the paper; also gru, or cde (needs pip install torchcde)
+  encoder_hidden_dimension: 4
+  context_dimension: 4
+  hidden_dimension: 4
+  observation_std: 0.01  # noise added to the training data; the likelihood is an unweighted sum of squared errors
+  gamma_min: 0.05    # sve only; fixed across the capacity sweep (1/gamma_min = 20 time units)
+  gamma_max: 200.0    # sve only; ~1/dt, resolves the kernel's near-t0 singularity
+
+training:
+  log_interval: 100
+  learning_rate: 0.001
+  batch_size: 128
+  grad_clip: 5.0
+  lr_gamma: 0.9999
+  kl_anneal_fraction: 0.5   # fraction of training_steps over which KL weight ramps 0 -> 1
+  kernel_lr_multiplier: 5.0 # sve only (log_gammas/log_weights trained at learning_rate * this); no-op for sde
+
+sde:               # time discretization, shared by every run regardless of model.type
+  t0: 0.0
+  t1: 1.0
+  T_steps: 200
+
+sweep:
+  capacities: [2, 4, 16]    # n_factors for SVE; SDE gets latent_dimension = capacity * dimension
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]  # each seed controls both ground-truth data realization and model init/training
+  training_steps: 5000
+  extrapolation_horizon_multiplier: 2.0   # the evaluation extrapolates on [0, 2 * t1]
+  eval_batch_size: 256
+
+processes:
+  fractional_ou_h0.1: {process_class: fractional_ou, hurst: 0.1, theta: 1.0, sigma: 1.0, dimension: 1}
+  fractional_ou_h0.25: {process_class: fractional_ou, hurst: 0.25, theta: 1.0, sigma: 1.0, dimension: 1}
+  sum_of_exponentials_ou:
+    # 3 components with rates in [0.5, 20], inside the SVE model's own
+    # gamma_min/gamma_max (0.05/200)
+    process_class: sum_of_exponentials_ou
+    n_components: 3
+    gamma_min: 0.5
+    gamma_max: 20.0
+    theta: 1.0
+    sigma: 1.0
+    dimension: 1
+  rough_heston_h0.1: {process_class: rough_heston, alpha: 0.4, lam: 1.0, theta: 0.04, nu: 0.3, dimension: 1}
